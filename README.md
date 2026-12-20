@@ -128,3 +128,127 @@ Stages: `$bucket`, `$bucketAuto`, `$setWindowFields`, `$sortByCount`, `$sample`,
 - Q75. Rewrite Q9 so `$match` runs before `$group`. Does it matter for results? For speed?
 - Q76. Why does `$unwind` on `tags` increase the document count? How does it affect `$group` performance?
 - Q77. When should you use `allowDiskUse: true`?
+
+# Answers
+
+### Q1. Find all users who are active (`isActive: true`). Show only `name`, `age`, `gender`.
+
+```javascript
+[
+  {
+    $match: {
+      isActive: true,
+    },
+  },
+  {
+    $project: {
+      name: 1,
+      age: 1,
+      gender: 1,
+    },
+  },
+];
+```
+
+### Q2. Count how many users are female, then how many are male, using `$match` + `$count` (one query each).
+
+```javascript
+[
+  {
+    $match: {
+      gender: "male",
+    },
+  },
+  {
+    $count: "malesers",
+  },
+];
+```
+
+### Q3. List the 5 oldest users, sorted by age descending.
+
+```javascript
+[
+  {
+    $sort: {
+      age: -1,
+    },
+  },
+  {
+    $limit: 5,
+  },
+  {
+    $project: {
+      name: 1,
+      age: 1,
+    },
+  },
+];
+```
+
+### Q4. Find users whose `favoriteFruit` is `"banana"` and `age` is greater than 30.
+
+```javascript
+[
+  {
+    $match: {
+      favoriteFruit: "banana",
+      age: { $gt: 30 },
+    },
+  },
+];
+```
+
+### Q5. Show `name` and `company.title` for all users, without `_id`.
+
+```javascript
+[
+  {
+    $project: {
+      name: 1,
+      "company.title": 1,
+      _id: 0,
+    },
+  },
+];
+```
+
+### Q6. Find users whose company is located in `"USA"`.
+
+```javascript
+[
+  {
+    $match: {
+      "company.location.country": "USA",
+    },
+  },
+];
+```
+
+### Q7. Count the total documents in the `users` collection using aggregation.
+
+```javascript
+[
+  {
+    $count: "userDocuments",
+  },
+];
+```
+
+### Q8. Skip the first 10 users and return the next 10 (pagination), sorted by `name`.
+
+```javascript
+[
+  {
+    $sort: {
+      name: 1,
+    },
+  },
+  {
+    $skip: 10,
+  },
+  {
+    $limit: 10,
+  },
+];
+```
