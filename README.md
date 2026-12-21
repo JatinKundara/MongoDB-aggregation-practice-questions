@@ -131,6 +131,8 @@ Stages: `$bucket`, `$bucketAuto`, `$setWindowFields`, `$sortByCount`, `$sample`,
 
 # Answers
 
+## Level 1: Basic
+
 ### Q1. Find all users who are active (`isActive: true`). Show only `name`, `age`, `gender`.
 
 ```javascript
@@ -251,4 +253,190 @@ Stages: `$bucket`, `$bucketAuto`, `$setWindowFields`, `$sortByCount`, `$sample`,
     $limit: 10,
   },
 ];
+```
+
+## Level 2: Grouping
+
+### Q9. Count users per gender.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$gender",
+      userCountByGender: {
+        $sum: 1
+      }
+    }
+  }
+]
+```
+
+### Q10. Count users per `favoriteFruit`, sorted by count descending.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$favoriteFruit",
+      userCountByFavoriteFruit: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      userCountByFavoriteFruit: -1
+    }
+  }
+]
+```
+
+### Q11. Find the average age of all users.
+
+```javascript
+[
+  {
+    $group: {
+      _id: null,
+      averageAge: {
+        $avg: "$age"
+      }
+    }
+  }
+]
+```
+
+### Q12. Find the average age per gender.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$gender",
+      averageAge: {
+        $avg: "$age"
+      }
+    }
+  }
+]
+```
+
+### Q13. Find the min, max and average age per `eyeColor`.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$eyeColor",
+      minAge: {
+        $min: "$age"
+      },
+      maxAge: {
+        $max: "$age"
+      },
+      avgAge: {
+        $avg: "$age"
+      }
+    }
+  }
+]
+```
+
+### Q14. Count users per country (`company.location.country`), top 5 only.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$company.location.country",
+      userCount: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      userCount: -1,
+      _id: 1
+    }
+  },
+  {
+    $limit: 5
+  }
+]
+```
+
+### Q15. Count active vs inactive users.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$isActive",
+      countUser: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $project: {
+      _id: 0,
+      status: {
+        $cond: ["$_id", "Active", "Inactive"]
+      },
+      countUser: 1
+    }
+  }
+]
+```
+
+### Q16. Count users per company title, showing only companies with more than 1 user.
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$company.title",
+      countUser: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $match: {
+      countUser: { $gt: 1 }
+    }
+  }
+]
+```
+
+### Q17. For each country, get a list of all user names (`$push`).
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$company.location.country",
+      user: {
+        $push: "$name"
+      }
+    }
+  }
+]
+```
+
+### Q18. For each `favoriteFruit`, get the unique eye colors (`$addToSet`).
+
+```javascript
+[
+  {
+    $group: {
+      _id: "$favoriteFruit",
+      uniqueEyeColor: {
+        $addToSet: "$eyeColor"
+      }
+    }
+  }
+]
 ```
