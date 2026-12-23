@@ -605,3 +605,193 @@ Stages: `$bucket`, `$bucketAuto`, `$setWindowFields`, `$sortByCount`, `$sample`,
   }
 ]
 ```
+## Level 4: Arrays
+
+### Q26. Add a field tagCount with the number of tags per user ($size).
+
+```javascript
+[
+  { 
+    $addFields: { 
+      tagCount: { 
+        $size: "$tags" 
+      } 
+    } 
+  }
+]
+```
+
+### Q27. Find users having more than 4 tags.
+
+```javascript
+[
+  {
+    $addFields: {
+      tagCount: {
+        $size: "$tags"
+      }
+    }
+  },
+  {
+    $match: {
+      tagCount: { $gt: 4 }
+    }
+  }
+]
+```
+
+### Q28. Find the most common tag across all users ($unwind + $group).
+
+```javascript
+[
+  { $unwind: "$tags" },
+  {
+    $group: {
+      _id: "$tags",
+      count: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      count: -1
+    }
+  },
+  {
+    $limit: 1
+  }
+]
+```
+
+### Q29. Find the top 10 tags with their counts.
+
+```javascript
+[
+  { $unwind: "$tags" },
+  {
+    $group: {
+      _id: "$tags",
+      count: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      count: -1
+    }
+  },
+  {
+    $limit: 10
+  }
+]
+```
+
+### Q30. Find users who have the tag "ad" (use $match on the array).
+
+```javascript
+[
+  {
+    $match: {
+      tags: "ad"
+    }
+  }
+]
+```
+
+### Q31. Find users with duplicate tags in their array (e.g. "consequat" twice). Hint: compare $size of tags with the size of its $setUnion.
+
+```javascript
+[
+  {
+    $match: {
+      tags: { $type: "array" },
+      $expr: {
+        $gt: [
+          { $size: "$tags" },
+          { $size: { $setUnion: ["$tags", []] } }
+        ]
+      }
+    }
+  }
+]
+
+//==================================================================
+
+[
+  {
+    $match: {
+      tags: { $type: "array" },
+      $expr: {
+        $gt: [
+          { $size: "$tags" },
+          { $size: { $setUnion: ["$tags", []] } }
+        ]
+      }
+    }
+  },
+  {
+    $project: {
+      name: 1,
+      tags: 1,
+      totalTags: { $size: "$tags" },
+      uniqueTags: {
+        $size: { $setUnion: ["$tags", []] }
+      }
+    }
+  }
+]
+```
+
+### Q32. For each tag, list the distinct countries where it appears.
+
+```javascript
+[
+  {
+    $unwind: "$tags"
+  },
+  {
+    $group: {
+      _id: "$tags",
+      countries: {
+        $addToSet: "$company.location.country"
+      },
+      count: {
+        $sum: 1
+      }
+    }
+  }
+]
+```
+
+### Q33. Find which tag is most popular among female users only.
+
+```javascript
+[
+  {
+    $match: {
+      gender: "female"
+    }
+  },
+  {
+    $unwind: "$tags"
+  },
+  {
+    $group: {
+      _id: "$tags",
+      count: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      count: -1
+    }
+  },
+  {
+    $limit: 1
+  }
+]
+```
