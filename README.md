@@ -440,3 +440,168 @@ Stages: `$bucket`, `$bucketAuto`, `$setWindowFields`, `$sortByCount`, `$sample`,
   }
 ]
 ```
+## Level 3: Date operations
+
+### Q19. Count users registered per year (`$year` on `registered`).
+
+```javascript
+[
+  {
+    $group: {
+      _id: { $year: "$registered" },
+      totalUser: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      _id: 1
+    }
+  }
+]
+```
+
+### Q20. Count users registered per month (`$month`), sorted by month.
+
+```javascript
+[
+  {
+    $group: {
+      _id: { $month: "$registered" },
+      totalUser: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      _id: 1
+    }
+  }
+]
+```
+
+### Q21. Count users registered per `"YYYY-MM"` using `$dateToString`.
+
+```javascript
+[
+  {
+    $group: {
+      _id: {
+        $dateToString: {
+          format: "%Y-%m",
+          date: "$registered"
+        }
+      },
+      totalUser: {
+        $sum: 1
+      }
+    }
+  }
+]
+```
+
+### Q22. Find the earliest and latest registration date.
+
+```javascript
+[
+  {
+    $group: {
+      _id: null,
+      earliestUser: {
+        $min: "$registered"
+      },
+      latestUser: {
+        $max: "$registered"
+      }
+    }
+  }
+]
+```
+
+### Q23. Find users registered between 2016 and 2018.
+
+```javascript
+[
+  {
+    $match: {
+      registered: {
+        $gte: new Date("2016-01-01T00:00:00Z"),
+        $lt: new Date("2019-01-01T00:00:00Z")
+      }
+    }
+  }
+]
+```
+
+### Q24. Find the year in which the most users registered.
+
+```javascript
+// variation 1
+[
+  {
+    $group: {
+      _id: {
+        $dateToString: {
+          format: "%Y",
+          date: "$registered"
+        }
+      },
+      totalUser: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      totalUser: -1
+    }
+  }
+]
+
+// variation 2
+[
+  {
+    $group: {
+      _id: {
+        $year: "$registered"
+      },
+      totalUser: {
+        $sum: 1
+      }
+    }
+  },
+  {
+    $sort: {
+      totalUser: -1,
+      _id: 1
+    }
+  },
+  {
+    $limit: 1
+  }
+]
+```
+
+### Q25. Find the average age of users per registration year.
+
+```javascript
+[
+  {
+    $group: {
+      _id: {
+        $year: "$registered"
+      },
+      averageAge: {
+        $avg: "$age"
+      }
+    }
+  },
+  {
+    $addFields: {
+      averageAge: { $round: ["$averageAge", 1] }
+    }
+  }
+]
+```
